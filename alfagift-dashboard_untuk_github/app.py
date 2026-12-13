@@ -104,14 +104,23 @@ def clean_text(t):
 # ------------------------------------------------------------------ data
 @st.cache_data(show_spinner="Memuat data ulasan...")
 def load_reviews():
-    for name in ["reviews_dashboard.csv.gz", "reviews_dashboard.csv"]:
+    """Membaca data/reviews_dashboard.csv (atau .csv.gz). Tahan terhadap berkas .gz yang terekstrak menjadi folder."""
+    cands = []
+    for name in ["reviews_dashboard.csv", "reviews_dashboard.csv.gz"]:
         p = DATA / name
-        if p.exists():
-            df = pd.read_csv(p)
-            df["at"] = pd.to_datetime(df["at"], errors="coerce")
-            if "appVersion" in df.columns:
-                df["appVersion"] = df["appVersion"].fillna("Tidak diketahui").astype(str)
-            return df
+        if p.is_file():
+            cands.append(p)
+        elif p.is_dir():
+            cands += sorted(q for q in p.rglob("*") if q.is_file() and q.name.startswith("reviews_dashboard"))
+    for p in cands:
+        try:
+            df = pd.read_csv(p, compression="gzip" if p.suffix == ".gz" else None)
+        except Exception:
+            continue
+        df["at"] = pd.to_datetime(df["at"], errors="coerce")
+        if "appVersion" in df.columns:
+            df["appVersion"] = df["appVersion"].fillna("Tidak diketahui").astype(str)
+        return df
     return pd.DataFrame()
 
 
@@ -268,7 +277,7 @@ def sidebar_filter():
 
 def need_data(df=None):
     if DF_ALL.empty:
-        st.warning("Data ulasan belum tersedia. Jalankan notebook Siapkan_Dashboard.ipynb untuk membuat data/reviews_dashboard.csv.gz.")
+        st.warning("Data ulasan belum tersedia. Pastikan berkas data/reviews_dashboard.csv ikut terunggah ke GitHub.")
         return True
     if df is not None and df.empty:
         st.info("Tidak ada ulasan pada filter ini. Ubah periode atau rating di sidebar.")
