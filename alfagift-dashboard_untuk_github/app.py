@@ -106,8 +106,8 @@ def clean_text(t):
 def load_reviews():
     """Membaca data/reviews_dashboard.csv (atau .csv.gz). Tahan terhadap berkas .gz yang terekstrak menjadi folder."""
     cands = []
-    for name in ["reviews_dashboard.csv", "reviews_dashboard.csv.gz"]:
-        p = DATA / name
+    for p in [DATA / n for n in ["reviews_dashboard.csv", "reviews_dashboard.csv.gz"]] + \
+             [ROOT / n for n in ["reviews_dashboard.csv", "reviews_dashboard.csv.gz"]]:
         if p.is_file():
             cands.append(p)
         elif p.is_dir():
